@@ -260,7 +260,7 @@
         <div class="rcpt-datetime" id="hChekDateTime"></div>
         <hr class="rcpt-dotted">
         <div class="rcpt-row"><div class="k">Tranzaksiya raqami</div><div class="v" id="hChekTxId"></div></div>
-        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 9407</div></div>
+        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 7557</div></div>
         <div class="rcpt-row"><div class="k">Yuboruvchining F.I.SH</div><div class="v">JO'RAYEV ALIJON</div></div>
         <div class="rcpt-row"><div class="k">Kartaga o'tkazildi</div><div class="v" id="hChekToCard"></div></div>
         <div class="rcpt-row"><div class="k">Qabul qiluvchining F.I.SH</div><div class="v" id="hChekToName"></div></div>
@@ -308,7 +308,7 @@
         <div class="rcpt-datetime" id="aDate"></div>
         <hr class="rcpt-dotted">
         <div class="rcpt-row"><div class="k">Tranzaksiya raqami</div><div class="v" id="aTx"></div></div>
-        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 9407</div></div>
+        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 7557</div></div>
         <div class="rcpt-row"><div class="k">Xizmat</div><div class="v">Atto — avtobus</div></div>
         <div class="rcpt-row"><div class="k">Marshrut</div><div class="v" id="aRoute"></div></div>
         <div class="rcpt-row"><div class="k">Summa</div><div class="v" id="aSum"></div></div>
@@ -649,7 +649,7 @@
     show('attoPage',false);
     show('attoLoader',true);
     setTimeout(() => {
-      const h = { type:'atto', route, name:'Atto — avtobus №' + route, card:'**** **** **** 9407',
+      const h = { type:'atto', route, name:'Atto — avtobus №' + route, card:'**** **** **** 7557',
                   amt:ATTO_PRICE, dateTime:fmtDateTime(new Date()), tx:txId(), terminal:genTerminal() };
       const list = getHistory(); list.push(h); saveHistory(list);
       setBalance(getBalance() - ATTO_PRICE);
