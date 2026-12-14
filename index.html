@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tez Pay</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #f0f2f5; padding: 1.5rem 1rem 5.5rem; color: #1a1a2e; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+
+  .bank-card { border-radius: 16px; padding: 1.25rem 1.5rem; color: #fff; position: relative; overflow: hidden; min-height: 140px; background: #1a1a2e; margin-bottom: 1rem; }
+  .chip { width: 36px; height: 28px; background: #d4a843; border-radius: 5px; margin-bottom: 14px; }
+  .card-bal { position: absolute; top: 1.25rem; right: 1.5rem; text-align: right; }
+  .card-bal .lbl { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .5px; }
+  .card-bal .amt { font-size: 20px; font-weight: 500; margin-top: 2px; letter-spacing: 3px; }
+  .card-num { font-size: 14px; letter-spacing: 2px; opacity: .85; margin-bottom: 10px; }
+  .card-foot { display: flex; justify-content: space-between; font-size: 11px; opacity: .65; text-transform: uppercase; }
+  .eye-btn { position: absolute; top: 1.25rem; right: 1.5rem; transform: translateY(28px); background: rgba(255,255,255,0.12); border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .eye-btn:hover { background: rgba(255,255,255,0.22); }
+
+  .lbl-sm { font-size: 12px; color: #6b7280; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .field-box { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 1rem 1.25rem; margin-bottom: .75rem; }
+  .field-box input { width: 100%; font-size: 16px; border: none; outline: none; background: transparent; color: #1a1a2e; }
+  .suggest-box { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); z-index: 50; overflow: hidden; display: none; }
+  .suggest-item { padding: 10px 1.25rem; cursor: pointer; border-bottom: 1px solid #f0f2f5; }
+  .suggest-item:last-child { border-bottom: none; }
+  .suggest-item:hover { background: #f9fafb; }
+  .suggest-item .s-name { font-size: 14px; font-weight: 500; }
+  .suggest-item .s-card { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+  .amt-row { display: flex; align-items: center; gap: 8px; }
+  .cur { font-size: 20px; font-weight: 500; color: #6b7280; }
+  .amt-field { flex: 1; font-size: 26px; font-weight: 500; }
+  .qbtns { display: flex; gap: 6px; margin-top: 10px; }
+  .qb { flex: 1; font-size: 12px; padding: 6px 0; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; color: #6b7280; cursor: pointer; }
+  .qb:hover { background: #f0f2f5; }
+
+  .send-btn { width: 100%; padding: 13px; font-size: 15px; font-weight: 500; border-radius: 12px; background: #1a6ef5; color: #fff; border: none; cursor: pointer; }
+  .send-btn:hover { opacity: .9; }
+  .send-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .err { font-size: 13px; color: #e53935; margin-bottom: 8px; display: none; }
+
+  /* Loader */
+  .loader-wrap { display: none; text-align: center; padding: 3rem 1rem; }
+  .spinner { width: 48px; height: 48px; border: 4px solid #e5e7eb; border-top: 4px solid #1a6ef5; border-radius: 50%; margin: 0 auto 1rem; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-wrap p { color: #6b7280; font-size: 14px; }
+
+  /* Chek - Paynet uslubi */
+  .chek-wrap { display: none; margin-top: 1.5rem; }
+  .rcpt { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; position: relative; }
+  .rcpt-header { background: #f3f4f6; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .rcpt-logo { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; color: #1a1a2e; }
+  .rcpt-dot { width: 13px; height: 13px; border-radius: 50%; background: #2ecc71; display: inline-block; flex-shrink: 0; }
+  .rcpt-promo { text-align: right; }
+  .rcpt-promo .b { font-weight: 600; font-size: 13px; color: #1a1a2e; }
+  .rcpt-promo .s { color: #9ca3af; font-size: 12px; margin-top: 2px; }
+  .rcpt-body { padding: 1.5rem; }
+  .rcpt-status { display: flex; align-items: center; gap: 6px; color: #2ecc71; font-size: 14px; margin-bottom: 10px; font-weight: 500; }
+  .rcpt-amount { font-size: 30px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+  .rcpt-datetime { color: #9ca3af; font-size: 13px; margin-bottom: 1.25rem; }
+  .rcpt-dotted { border: none; border-top: 2px dotted #d1d5db; margin: 0 0 1.1rem; }
+  .rcpt-row { padding: 9px 0; }
+  .rcpt-row .k { color: #9ca3af; font-size: 13px; margin-bottom: 3px; }
+  .rcpt-row .v { font-weight: 600; font-size: 16px; color: #1a1a2e; }
+  .new-btn { width: 100%; padding: 11px; margin-top: .75rem; font-size: 14px; border-radius: 12px; border: 1px solid #e5e7eb; background: #f9fafb; cursor: pointer; }
+  .new-btn:hover { background: #f0f2f5; }
+
+  /* Tarix */
+  .hist-section { margin-top: 1.5rem; }
+  .hist-section h4 { font-size: 13px; color: #6b7280; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .hist-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0.5rem 1.25rem; }
+  .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f2f5; font-size: 14px; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-left .name { font-weight: 500; }
+  .hist-left .card { font-size: 12px; color: #6b7280; }
+  .hist-right { text-align: right; }
+  .hist-right .amt { font-weight: 500; color: #e53935; }
+  .hist-right .time { font-size: 12px; color: #6b7280; }
+  .hist-empty { text-align: center; color: #9ca3af; font-size: 14px; padding: 1rem 0; }
+  .clear-btn { width: 100%; padding: 9px; margin-top: .5rem; font-size: 13px; border-radius: 10px; border: 1px solid #fdd; background: #fff; color: #e53935; cursor: pointer; }
+  .clear-btn:hover { background: #fef2f2; }
+
+  /* PIN lock */
+  .lock-overlay { position: fixed; inset: 0; background: #1a1a2e; display: flex; align-items: center; justify-content: center; z-index: 999; }
+  .lock-box { text-align: center; color: #fff; width: 100%; max-width: 320px; padding: 1rem; }
+  .lock-box h2 { font-size: 18px; font-weight: 500; margin-bottom: 1.5rem; }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 1.5rem; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #6b7280; }
+  .pin-dot.filled { background: #1a6ef5; border-color: #1a6ef5; }
+  .pin-keys { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; max-width: 260px; margin: 0 auto; }
+  .pin-key { padding: 16px 0; font-size: 20px; border-radius: 12px; background: rgba(255,255,255,0.08); color: #fff; border: none; cursor: pointer; }
+  .pin-key:hover { background: rgba(255,255,255,0.16); }
+  .pin-key.empty { background: transparent; cursor: default; }
+  .pin-err { color: #e53935; font-size: 13px; margin-top: 1rem; min-height: 18px; }
+
+  /* Tarix tugmasi va sahifa */
+  .hist-toggle-btn { width: 100%; padding: 12px; margin-top: 1rem; font-size: 14px; font-weight: 500; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; color: #1a1a2e; cursor: pointer; }
+  .hist-toggle-btn:hover { background: #f9fafb; }
+  .hist-item { cursor: pointer; }
+  .hist-item:hover { background: #f9fafb; }
+  .back-btn { padding: 8px 16px; font-size: 13px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; margin-bottom: 1rem; }
+  .back-btn:hover { background: #f9fafb; }
+
+  /* Atto */
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background: #fff; border-top: 1px solid #e5e7eb; padding: 10px 1rem calc(10px + env(safe-area-inset-bottom, 0px)); display: none; }
+  .bottom-bar .inner { max-width: 560px; margin: 0 auto; }
+  .atto-btn { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; border-radius: 12px; background: #0b8f4d; color: #fff; border: none; cursor: pointer; }
+  .atto-btn:hover { opacity: .92; }
+  .atto-price { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  .atto-price b { font-size: 22px; }
+</style>
+</head>
+<body>
+
+<!-- PIN LOCK -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-box">
+    <h2>Ilovaga kirish uchun kodni kiriting</h2>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-keys">
+      <button class="pin-key" onclick="pinPress('1')">1</button>
+      <button class="pin-key" onclick="pinPress('2')">2</button>
+      <button class="pin-key" onclick="pinPress('3')">3</button>
+      <button class="pin-key" onclick="pinPress('4')">4</button>
+      <button class="pin-key" onclick="pinPress('5')">5</button>
+      <button class="pin-key" onclick="pinPress('6')">6</button>
+      <button class="pin-key" onclick="pinPress('7')">7</button>
+      <button class="pin-key" onclick="pinPress('8')">8</button>
+      <button class="pin-key" onclick="pinPress('9')">9</button>
+      <button class="pin-key empty"></button>
+      <button class="pin-key" onclick="pinPress('0')">0</button>
+      <button class="pin-key" onclick="pinDelete()">⌫</button>
+    </div>
+    <div class="pin-err" id="pinErr"></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div id="cardSection">
+    <div class="lbl-sm">Mening kartam</div>
+    <div class="bank-card">
+      <div class="chip"></div>
+      <div class="card-bal">
+        <div class="lbl">Balans</div>
+        <div class="amt" id="balAmt">******</div>
+      </div>
+      <button class="eye-btn" onclick="toggleBal()" id="eyeBtn">👁</button>
+      <div class="card-num">5614 •••• •••• 7557</div>
+      <div class="card-foot">
+        <span>Alijon Jo'rayev</span>
+        <span>UZCARD</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMA -->
+  <div id="formSection">
+    <div class="field-box" style="position:relative;">
+      <div class="lbl-sm">Qabul qiluvchi karta raqami</div>
+      <input type="text" id="toCard" placeholder="0000 0000 0000 0000" maxlength="19" style="font-size:17px;letter-spacing:2px" oninput="fmtCard(this); showSuggestions(); detectOwner();" onfocus="showSuggestions();" autocomplete="off">
+      <div id="cardSuggestions" class="suggest-box"></div>
+    </div>
+    <div class="field-box">
+      <div class="lbl-sm">Qabul qiluvchi ismi va familiyasi</div>
+      <input type="text" id="toName" placeholder="Familiya Ismi">
+    </div>
+    <div class="field-box">
+      <div class="lbl-sm">O'tkazma summasi</div>
+      <div class="amt-row">
+        <span class="cur">so'm</span>
+        <input class="amt-field" type="number" id="amtInp" placeholder="0" min="1000">
+      </div>
+      <div class="qbtns">
+        <button class="qb" onclick="sa(50000)">50 000</button>
+        <button class="qb" onclick="sa(100000)">100 000</button>
+        <button class="qb" onclick="sa(500000)">500 000</button>
+        <button class="qb" onclick="sa(1000000)">1 000 000</button>
+      </div>
+    </div>
+    <div class="field-box">
+      <div class="lbl-sm">Izoh (ixtiyoriy)</div>
+      <input type="text" id="noteInp" placeholder="masalan: qarz qaytarish...">
+    </div>
+    <div class="err" id="errMsg"></div>
+    <button class="send-btn" id="sendBtn" onclick="doSend()">O'tkazish</button>
+  </div>
+
+  <!-- LOADER -->
+  <div class="loader-wrap" id="loaderWrap">
+    <div class="spinner"></div>
+    <p>To'lov amalga oshirilmoqda...</p>
+  </div>
+
+  <!-- CHEK -->
+  <div class="chek-wrap" id="chekWrap">
+    <div class="rcpt">
+      <div class="rcpt-header">
+        <div class="rcpt-logo"><span class="rcpt-dot"></span>Tez Pay</div>
+        <div class="rcpt-promo">
+          <div class="b">Komissiyasiz o'tkazmalar</div>
+          <div class="s">Oyiga 3 000 000 so'mgacha</div>
+        </div>
+      </div>
+      <div class="rcpt-body">
+        <div class="rcpt-status">✓ To'lov muvaffaqiyatli amalga oshirildi</div>
+        <div class="rcpt-amount" id="chekAmt"></div>
+        <div class="rcpt-datetime" id="chekDateTime"></div>
+        <hr class="rcpt-dotted">
+        <div class="rcpt-row"><div class="k">Tranzaksiya raqami</div><div class="v" id="chekTxId"></div></div>
+        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 7557</div></div>
+        <div class="rcpt-row"><div class="k">Yuboruvchining F.I.SH</div><div class="v">JO'RAYEV ALIJON</div></div>
+        <div class="rcpt-row"><div class="k">Kartaga o'tkazildi</div><div class="v" id="chekToCard"></div></div>
+        <div class="rcpt-row"><div class="k">Qabul qiluvchining F.I.SH</div><div class="v" id="chekToName"></div></div>
+        <div class="rcpt-row"><div class="k">Qabul qiluvchiga o'tkaziladigan summa</div><div class="v" id="chekSum"></div></div>
+        <div class="rcpt-row"><div class="k">Komissiya</div><div class="v">0 so'm</div></div>
+        <div class="rcpt-row"><div class="k">Terminal</div><div class="v" id="chekTerminal"></div></div>
+        <div class="rcpt-row" id="chekNoteRow"><div class="k">Izoh</div><div class="v" id="chekNote"></div></div>
+      </div>
+    </div>
+    <button class="new-btn" onclick="newTx()">Yangi o'tkazma</button>
+  </div>
+
+  <!-- TARIX TUGMASI -->
+  <div id="histToggleSection">
+    <button class="hist-toggle-btn" onclick="openHistory()">📋 To'lovlar tarixi</button>
+  </div>
+
+  <!-- TARIX SAHIFASI -->
+  <div class="hist-section" id="histPage" style="display:none;">
+    <button class="back-btn" onclick="closeHistory()">← Orqaga</button>
+    <h4>To'lovlar tarixi</h4>
+    <div class="hist-box" id="histBox">
+      <div class="hist-empty">Hozircha o'tkazmalar yo'q</div>
+    </div>
+    <button class="clear-btn" onclick="clearHistory()">Tarixni tozalash</button>
+  </div>
+
+  <!-- TARIXDAGI CHEK -->
+  <div class="chek-wrap" id="histChekWrap" style="display:none;">
+    <button class="back-btn" onclick="closeHistChek()">← Orqaga</button>
+    <div class="rcpt">
+      <div class="rcpt-header">
+        <div class="rcpt-logo"><span class="rcpt-dot"></span>Tez Pay</div>
+        <div class="rcpt-promo">
+          <div class="b">Komissiyasiz o'tkazmalar</div>
+          <div class="s">Oyiga 3 000 000 so'mgacha</div>
+        </div>
+      </div>
+      <div class="rcpt-body">
+        <div class="rcpt-status">✓ To'lov muvaffaqiyatli amalga oshirildi</div>
+        <div class="rcpt-amount" id="hChekAmt"></div>
+        <div class="rcpt-datetime" id="hChekDateTime"></div>
+        <hr class="rcpt-dotted">
+        <div class="rcpt-row"><div class="k">Tranzaksiya raqami</div><div class="v" id="hChekTxId"></div></div>
+        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 9407</div></div>
+        <div class="rcpt-row"><div class="k">Yuboruvchining F.I.SH</div><div class="v">JO'RAYEV ALIJON</div></div>
+        <div class="rcpt-row"><div class="k">Kartaga o'tkazildi</div><div class="v" id="hChekToCard"></div></div>
+        <div class="rcpt-row"><div class="k">Qabul qiluvchining F.I.SH</div><div class="v" id="hChekToName"></div></div>
+        <div class="rcpt-row"><div class="k">Qabul qiluvchiga o'tkaziladigan summa</div><div class="v" id="hChekSum"></div></div>
+        <div class="rcpt-row"><div class="k">Komissiya</div><div class="v">0 so'm</div></div>
+        <div class="rcpt-row"><div class="k">Terminal</div><div class="v" id="hChekTerminal"></div></div>
+        <div class="rcpt-row" id="hChekNoteRow"><div class="k">Izoh</div><div class="v" id="hChekNote"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTO TO'LOV SAHIFASI -->
+  <div id="attoPage" style="display:none;">
+    <button class="back-btn" onclick="attoClose()">← Orqaga</button>
+    <div class="lbl-sm">Atto — jamoat transporti</div>
+    <div class="field-box">
+      <div class="lbl-sm">Avtobus raqami</div>
+      <input type="text" id="busInp" placeholder="masalan: 45" maxlength="6" autocomplete="off">
+    </div>
+    <div class="field-box">
+      <div class="atto-price"><span class="lbl-sm" style="margin:0">To'lov summasi</span><b>2 500 so'm</b></div>
+    </div>
+    <div class="err" id="attoErr"></div>
+    <button class="send-btn" style="background:#0b8f4d" onclick="attoPay()">To'lash</button>
+  </div>
+
+  <div class="loader-wrap" id="attoLoader">
+    <div class="spinner" style="border-top-color:#0b8f4d"></div>
+    <p>To'lov amalga oshirilmoqda...</p>
+  </div>
+
+  <div class="chek-wrap" id="attoChek">
+    <button class="back-btn" id="attoChekBack" onclick="attoChekBack()">← Orqaga</button>
+    <div class="rcpt">
+      <div class="rcpt-header">
+        <div class="rcpt-logo"><span class="rcpt-dot"></span>Tez Pay</div>
+        <div class="rcpt-promo">
+          <div class="b">Atto — jamoat transporti</div>
+          <div class="s">Jamoat transporti</div>
+        </div>
+      </div>
+      <div class="rcpt-body">
+        <div class="rcpt-status">✓ To'lov muvaffaqiyatli amalga oshirildi</div>
+        <div class="rcpt-amount" id="aAmt"></div>
+        <div class="rcpt-datetime" id="aDate"></div>
+        <hr class="rcpt-dotted">
+        <div class="rcpt-row"><div class="k">Tranzaksiya raqami</div><div class="v" id="aTx"></div></div>
+        <div class="rcpt-row"><div class="k">Karta orqali to'landi</div><div class="v">**** **** **** 9407</div></div>
+        <div class="rcpt-row"><div class="k">Xizmat</div><div class="v">Atto — avtobus</div></div>
+        <div class="rcpt-row"><div class="k">Marshrut</div><div class="v" id="aRoute"></div></div>
+        <div class="rcpt-row"><div class="k">Summa</div><div class="v" id="aSum"></div></div>
+        <div class="rcpt-row"><div class="k">Komissiya</div><div class="v">0 so'm</div></div>
+        <div class="rcpt-row"><div class="k">Terminal</div><div class="v" id="aTerm"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PASTKI PANEL -->
+<div class="bottom-bar" id="bottomBar"><div class="inner">
+  <button class="atto-btn" onclick="attoOpen()">🚌 Atto to'lov</button>
+</div></div>
+
+<script>
+  const STORAGE_KEY = 'tezpay_history';
+
+  function fmt(n){ return n.toLocaleString('uz-UZ') + " so'm"; }
+  function sa(v){ document.getElementById('amtInp').value = v; }
+
+  const CARD_DATABASE = {
+    '8600123456784812': "Aliyev S",
+    '9860123456782237': "Yusupova M",
+    '5614111122223333': "Rahimov B",
+    '8600555566667777': "Karimova D",
+    '9860444433332222': "Toshkentov J"
+  };
+
+  function detectOwner(){
+    const card = document.getElementById('toCard').value.replace(/\s/g,'');
+    const nameInput = document.getElementById('toName');
+
+    if(card.length < 16){
+      return;
+    }
+
+    let owner = CARD_DATABASE[card];
+
+    if(!owner){
+      const recipients = getRecipients();
+      const found = recipients.find(r => r.card === card);
+      if(found) owner = found.name;
+    }
+
+    if(owner){
+      nameInput.value = owner;
+    }
+  }
+
+  function fmtCard(el){
+    let v = el.value.replace(/\D/g,'').substring(0,16);
+    el.value = v.replace(/(.{4})/g,'$1 ').trim();
+  }
+
+  function getRecipients(){
+    const list = getHistory();
+    const map = {};
+    list.forEach(h => {
+      if(h.fullCard){ map[h.fullCard] = h.name; }
+    });
+    return Object.keys(map).map(card => ({ card, name: map[card] }));
+  }
+
+  function showSuggestions(){
+    const input = document.getElementById('toCard').value.replace(/\s/g,'');
+    const box = document.getElementById('cardSuggestions');
+    const recipients = getRecipients();
+
+    const matches = recipients.filter(r => r.card.startsWith(input));
+
+    if(input.length === 0 || matches.length === 0){
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+
+    box.innerHTML = matches.map(r => {
+      const masked = r.card.substring(0,4) + ' •••• •••• ' + r.card.substring(12);
+      return `<div class="suggest-item" onmousedown="selectRecipient('${r.card}','${r.name.replace(/'/g, "\\'")}')">
+        <div class="s-name">${r.name}</div>
+        <div class="s-card">${masked}</div>
+      </div>`;
+    }).join('');
+    box.style.display = 'block';
+  }
+
+  function selectRecipient(card, name){
+    const el = document.getElementById('toCard');
+    el.value = card.replace(/(.{4})/g,'$1 ').trim();
+    document.getElementById('toName').value = name;
+    document.getElementById('cardSuggestions').style.display = 'none';
+    detectOwner();
+  }
+
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('#toCard') && !e.target.closest('#cardSuggestions')){
+      document.getElementById('cardSuggestions').style.display = 'none';
+    }
+  });
+
+  function txId(){ return Date.now().toString() + Math.floor(Math.random()*100); }
+
+  function genTerminal(){ return String(Math.floor(10000000 + Math.random()*89999999)); }
+
+  function fmtDateTime(now){
+    const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+    const time = now.toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});
+    return now.getDate() + '-' + months[now.getMonth()] + ', ' + now.getFullYear() + ' ' + time;
+  }
+
+  function getHistory(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e){ return []; }
+  }
+
+  function saveHistory(list){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch(e){}
+  }
+
+  function renderHistory(){
+    const list = getHistory();
+    const box = document.getElementById('histBox');
+    if(list.length === 0){
+      box.innerHTML = '<div class="hist-empty">Hozircha o\'tkazmalar yo\'q</div>';
+      return;
+    }
+    const reversed = list.slice().reverse();
+    box.innerHTML = reversed.map((h, i) => {
+      const origIndex = list.length - 1 - i;
+      return `
+      <div class="hist-item" onclick="showHistChek(${origIndex})">
+        <div class="hist-left">
+          <div class="name">${h.name}</div>
+          <div class="card">${h.card}</div>
+        </div>
+        <div class="hist-right">
+          <div class="amt">-${h.amt.toLocaleString('uz-UZ')} so'm</div>
+          <div class="time">${h.dateTime || (h.date + ', ' + h.time)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function openHistory(){
+    document.getElementById('histToggleSection').style.display = 'none';
+    document.getElementById('histPage').style.display = 'block';
+    renderHistory();
+  }
+
+  function closeHistory(){
+    document.getElementById('histPage').style.display = 'none';
+    document.getElementById('histToggleSection').style.display = 'block';
+  }
+
+  function showHistChek(index){
+    const list = getHistory();
+    const h = list[index];
+    if(!h) return;
+    if(h.type === 'atto'){ showAttoChek(h,true); return; }
+
+    document.getElementById('hChekAmt').textContent = fmt(h.amt);
+    document.getElementById('hChekDateTime').textContent = h.dateTime || (h.date + ', ' + h.time);
+    document.getElementById('hChekTxId').textContent = h.tx || '';
+    document.getElementById('hChekToCard').textContent = h.card;
+    document.getElementById('hChekToName').textContent = (h.name || '').toUpperCase();
+    document.getElementById('hChekSum').textContent = fmt(h.amt);
+    document.getElementById('hChekTerminal').textContent = h.terminal || '';
+    document.getElementById('hChekNote').textContent = h.note || '—';
+    document.getElementById('hChekNoteRow').style.display = (!h.note || h.note === '—') ? 'none' : '';
+
+    document.getElementById('histPage').style.display = 'none';
+    document.getElementById('histChekWrap').style.display = 'block';
+  }
+
+  function closeHistChek(){
+    document.getElementById('histChekWrap').style.display = 'none';
+    document.getElementById('histPage').style.display = 'block';
+  }
+
+  function clearHistory(){
+    localStorage.removeItem(STORAGE_KEY);
+    renderHistory();
+  }
+
+  function doSend(){
+    const card = document.getElementById('toCard').value.replace(/\s/g,'');
+    const name = document.getElementById('toName').value.trim();
+    const amt  = parseInt(document.getElementById('amtInp').value) || 0;
+    const note = document.getElementById('noteInp').value.trim() || '—';
+    const err  = document.getElementById('errMsg');
+    err.style.display = 'none';
+
+    if(card.length < 16){ err.textContent = "⚠ Karta raqami to'liq kiritilmadi"; err.style.display='block'; return; }
+    if(!name){ err.textContent = "⚠ Qabul qiluvchining ismi kiritilmadi"; err.style.display='block'; return; }
+    if(amt < 1000){ err.textContent = "⚠ Minimal summa: 1 000 so'm"; err.style.display='block'; return; }
+    if(amt > getBalance()){ err.textContent = "⚠ Balans yetarli emas"; err.style.display='block'; return; }
+
+    document.getElementById('cardSection').style.display = 'none';
+    document.getElementById('formSection').style.display = 'none';
+    document.getElementById('loaderWrap').style.display = 'block';
+
+    setTimeout(() => {
+      const now = new Date();
+      const dateTimeStr = fmtDateTime(now);
+      const maskedCard = '**** **** **** ' + card.substring(12);
+      const tx = txId();
+      const terminal = genTerminal();
+
+      document.getElementById('chekAmt').textContent = fmt(amt);
+      document.getElementById('chekDateTime').textContent = dateTimeStr;
+      document.getElementById('chekTxId').textContent = tx;
+      document.getElementById('chekToCard').textContent = maskedCard;
+      document.getElementById('chekToName').textContent = name.toUpperCase();
+      document.getElementById('chekSum').textContent = fmt(amt);
+      document.getElementById('chekTerminal').textContent = terminal;
+      document.getElementById('chekNote').textContent = note;
+      document.getElementById('chekNoteRow').style.display = (note === '—') ? 'none' : '';
+
+      const list = getHistory();
+      list.push({ name, card: maskedCard, fullCard: card, amt, dateTime: dateTimeStr, note, tx, terminal });
+      saveHistory(list);
+      renderHistory();
+
+      setBalance(getBalance() - amt);
+      refreshBalanceDisplay();
+
+      document.getElementById('loaderWrap').style.display = 'none';
+      document.getElementById('chekWrap').style.display = 'block';
+    }, 4000);
+  }
+
+  function newTx(){
+    document.getElementById('toCard').value = '';
+    document.getElementById('toName').value = '';
+    document.getElementById('amtInp').value = '';
+    document.getElementById('noteInp').value = '';
+    document.getElementById('cardSection').style.display = 'block';
+    document.getElementById('formSection').style.display = 'block';
+    document.getElementById('chekWrap').style.display = 'none';
+  }
+
+  // PIN kod
+  const APP_PIN = '7885';
+  let pinInput = '';
+
+  function pinPress(d){
+    if(pinInput.length >= 4) return;
+    pinInput += d;
+    updatePinDots();
+    if(pinInput.length === 4){
+      if(pinInput === APP_PIN){
+        document.getElementById('lockOverlay').style.display = 'none';
+      } else {
+        document.getElementById('pinErr').textContent = "Noto'g'ri kod, qayta urinib ko'ring";
+        setTimeout(() => {
+          pinInput = '';
+          updatePinDots();
+          document.getElementById('pinErr').textContent = '';
+        }, 700);
+      }
+    }
+  }
+
+  function pinDelete(){
+    pinInput = pinInput.slice(0, -1);
+    updatePinDots();
+  }
+
+  function updatePinDots(){
+    const dots = document.querySelectorAll('#pinDots .pin-dot');
+    dots.forEach((d, i) => {
+      if(i < pinInput.length) d.classList.add('filled');
+      else d.classList.remove('filled');
+    });
+  }
+
+  const BALANCE_KEY = 'tezpay_balance';
+  let balVisible = false;
+
+  function getBalance(){
+    let v = sessionStorage.getItem(BALANCE_KEY);
+    if(v === null){
+      v = 13540800;
+      sessionStorage.setItem(BALANCE_KEY, v);
+    }
+    return parseInt(v);
+  }
+
+  function setBalance(v){
+    sessionStorage.setItem(BALANCE_KEY, v);
+  }
+
+  function refreshBalanceDisplay(){
+    const el = document.getElementById('balAmt');
+    if(balVisible){
+      el.textContent = getBalance().toLocaleString('uz-UZ') + " so'm";
+    }
+  }
+
+  function toggleBal(){
+    const el = document.getElementById('balAmt');
+    const btn = document.getElementById('eyeBtn');
+    balVisible = !balVisible;
+    if(balVisible){
+      el.textContent = getBalance().toLocaleString('uz-UZ') + " so'm";
+      btn.textContent = '🙈';
+    } else {
+      el.textContent = '******';
+      btn.textContent = '👁';
+    }
+  }
+
+  // Atto to'lovi
+  const ATTO_PRICE = 2500;
+  const MAIN_IDS = ['cardSection','formSection','histToggleSection'];
+  function show(id,v){ document.getElementById(id).style.display = v ? 'block' : 'none'; }
+
+  function attoOpen(){
+    MAIN_IDS.forEach(i => show(i,false));
+    document.getElementById('busInp').value = '';
+    document.getElementById('attoErr').style.display = 'none';
+    show('attoPage',true);
+  }
+  function attoClose(){
+    show('attoPage',false);
+    MAIN_IDS.forEach(i => show(i,true));
+  }
+  function attoPay(){
+    const route = document.getElementById('busInp').value.trim();
+    const err = document.getElementById('attoErr');
+    err.style.display = 'none';
+    if(!route){ err.textContent = "⚠ Avtobus raqamini kiriting"; err.style.display='block'; return; }
+    if(ATTO_PRICE > getBalance()){ err.textContent = "⚠ Balans yetarli emas"; err.style.display='block'; return; }
+    show('attoPage',false);
+    show('attoLoader',true);
+    setTimeout(() => {
+      const h = { type:'atto', route, name:'Atto — avtobus №' + route, card:'**** **** **** 9407',
+                  amt:ATTO_PRICE, dateTime:fmtDateTime(new Date()), tx:txId(), terminal:genTerminal() };
+      const list = getHistory(); list.push(h); saveHistory(list);
+      setBalance(getBalance() - ATTO_PRICE);
+      refreshBalanceDisplay();
+      show('attoLoader',false);
+      showAttoChek(h,false);
+    }, 2000);
+  }
+  let attoFromHist = false;
+  function showAttoChek(h, fromHist){
+    attoFromHist = fromHist;
+    document.getElementById('aAmt').textContent = fmt(h.amt);
+    document.getElementById('aDate').textContent = h.dateTime;
+    document.getElementById('aTx').textContent = h.tx;
+    document.getElementById('aRoute').textContent = h.route;
+    document.getElementById('aSum').textContent = fmt(h.amt);
+    document.getElementById('aTerm').textContent = h.terminal;
+    show('histPage',false);
+    show('attoChek',true);
+  }
+  function attoChekBack(){
+    show('attoChek',false);
+    if(attoFromHist){ show('histPage',true); }
+    else { MAIN_IDS.forEach(i => show(i,true)); }
+  }
+
+  function refreshBar(){
+    const hidden = id => document.getElementById(id).style.display === 'none' || document.getElementById(id).style.display === '';
+    const onMain = document.getElementById('formSection').style.display !== 'none'
+      && document.getElementById('cardSection').style.display !== 'none'
+      && hidden('histPage') && hidden('histChekWrap') && hidden('attoPage') && hidden('attoLoader') && hidden('attoChek')
+      && hidden('chekWrap') && hidden('loaderWrap');
+    document.getElementById('bottomBar').style.display = onMain ? 'block' : 'none';
+  }
+  new MutationObserver(refreshBar).observe(document.querySelector('.wrap'), {attributes:true, subtree:true, attributeFilter:['style']});
+  refreshBar();
+
+  renderHistory();
+</script>
+</body>
+</html>
